@@ -51,9 +51,9 @@ export default function MBESolver({ onNavigate, prefilled }) {
         </h2>
         <p className="page-sub" style={{ marginBottom: 0 }}>
           Configure reservoir drive setup, enter known values, and compute with full step-by-step MBE solutions including RF, Sg, and drive indices.{' '}
-          <button onClick={() => onNavigate('scan')} style={{ background: 'none', border: 'none', color: 'var(--accent2)', fontFamily: 'IBM Plex Mono', fontSize: 12, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
+          {/* <button onClick={() => onNavigate('scan')} style={{ background: 'none', border: 'none', color: 'var(--accent2)', fontFamily: 'IBM Plex Mono', fontSize: 12, cursor: 'pointer', textDecoration: 'underline', padding: 0 }}>
             📋 Use Problem Scanner
-          </button>
+          </button> */}
         </p>
       </div>
 

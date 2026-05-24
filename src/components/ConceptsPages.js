@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import 'katex/dist/katex.min.css';
 import { BlockMath } from 'react-katex';
 
+
+
+
 // ── VARIABLES ────────────────────────────────────────────────────────────────
 const VARS = [
   { sym:'N',     unit:'STB',             desc:'Initial oil in place (OOIP)' },
@@ -52,10 +55,6 @@ const VARS = [
   { sym:'Eo',     unit:'rb/STB',         desc:'Oil expansion term = (Boi−Bo)+(Rsi−Rs)Bg — oil + liberated gas expansion per STB.' },
   { sym:'Eg',     unit:'rb/STB (oil) or rb/scf (gas)',desc:'Gas cap expansion (oil: Boi[Bg/Bgi-1] or gas expansion (gas: Bg-Bgi)' },
   { sym:'Ef,w',  unit:'rb/STB',          desc:'Rock & connate water expansion = Boi(1+m)·[(SwiCw+Cf)/(1−Swi)]·Δp' },
-  // { sym:'HCPV',  unit:'ft³ or bbl',      desc:'Hydrocarbon pore volume = A·h·φ·(1−Swi)·43560' },
-  // { sym:'Eo',    unit:'rb/STB',          desc:'Oil expansion = (Boi−Bo)+(Rsi−Rs)Bg — positive below Pb. Correct MBE sign.' },
-  // { sym:'Eg',    unit:'rb/STB or rb/scf',desc:'Oil: gas cap expansion = Boi·(Bg/Bgi−1). Gas: Bg−Bgi.' },
-  // { sym:'Ef,w',  unit:'rb/STB',          desc:'Rock & connate water expansion = Boi(1+m)·[(SwiCw+Cf)/(1−Swi)]·Δp' },
   { sym:'DDI',   unit:'fraction',        desc:'Depletion drive index - solution-gas drive contribution to recovery' },
   { sym:'SDI',   unit:'fraction',        desc:'Segregation (gas cap) drive index - gas cap expansion contribution' },
   { sym:'WDI',   unit:'fraction',        desc:'Water drive index - water influx contribution to recovery' },
@@ -116,34 +115,101 @@ function FormulasPage({ onBack }) {
          <FS title="Volumetric OOIP">
           <FC label="Volumetric OOIP" tex="N = \frac{7758\,V\,\phi\,(1-S_{wi})}{B_{oi}}" />
          </FS>
+
+
          <FS title="Full MBE — Oil Reservoir">
-           <FC label="General MBE — with injection (solving for N)" tex={String.raw`N = \frac{N_p[B_o+(R_p-R_s)B_g]-(W_e-W_pB_w)-(G_{inj}B_{ginj})-(W_{inj}B_{winj})}{(B_{oi}-B_o)+(R_{si}-R_s)B_g+mB_{oi}\left[\dfrac{B_g}{B_{gi}}-1\right]+B_{oi}(1+m)\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p}`} note="Eo = (Boi−Bo)+(Rsi−Rs)Bg uses Boi−Bo (positive expansion when oil shrinks). Verified: Big Butte → N=31.14 MMSTB ✓" />
-           <FC label="Two-Phase FVF form (using Bt, Bti)" color="var(--accent)" tex={String.raw`N = \frac{N_p[B_t+(R_p-R_{si})B_g]-(W_e-W_pB_w)}{(B_t-B_{ti})+mB_{ti}\left[\dfrac{B_g}{B_{gi}}-1\right]+B_{ti}(1+m)\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p}`} note="Bt = Bo+(Rsi−Rs)Bg. Bti = Boi." />
+           <FC
+             label="General MBE (Bo form) — with injection (solving for N)"
+             tex={String.raw`N = \frac{N_p(B_o+(R_p-R_s)B_g)-(W_e-W_pB_w)-(G_{inj}B_{ginj})-(W_{inj}B_{winj})}{(B_o-B_{oi})+(R_{si}-R_s)B_g+mB_{oi}\!\left(\dfrac{B_g}{B_{gi}}-1\right)+B_{oi}(1+m)\!\left(\dfrac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p}`}
+             note="Remained oil and liberated gas expansion = (Bo−Boi)+(Rsi−Rs)Bg. Gas cap expansion = mBoi(Bg/Bgi−1). Rock and liquid expansion = Boi(1+m)·[(SwiCw+Cf)/(1−Swi)]·Δp."
+           />
+           <FC
+             label="Two-Phase FVF form (using Bt)"
+             color="var(--accent)"
+             tex={String.raw`N = \frac{N_p(B_t+(R_p-R_{si})B_g)-(W_e-W_pB_w)-(G_{inj}B_{ginj})-(W_{inj}B_{winj})}{(B_t-B_{ti})+mB_{oi}\!\left(\dfrac{B_g}{B_{gi}}-1\right)+B_{oi}(1+m)\!\left(\dfrac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p}`}
+             note="Bt = Bo+(Rsi−Rs)Bg. Bti = Boi."
+           />
          </FS>
-         <FS title="Undersaturated Oil Cases (Pr > Pb — no free gas)">
-           <FC label="No water, no Ef,w (simplest)" color="var(--green)" tex={String.raw`N = \frac{N_p B_o}{B_o-B_{oi}}`} />
-           <FC label="With bottom water, no Ef,w" color="var(--green)" tex={String.raw`N = \frac{N_p B_o-(W_e-W_p B_w)}{B_o-B_{oi}}`} />
-           <FC label="No water, with compressibility" color="var(--green)" tex={String.raw`N = \frac{N_p B_o}{(B_o-B_{oi})+B_{oi}\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p} = \frac{N_p B_o}{B_{oi}\,c_e\,\Delta p}`} />
-           <FC label="With water + compressibility" color="var(--green)" tex={String.raw`N = \frac{N_p B_o-(W_e-W_p B_w)}{(B_o-B_{oi})+B_{oi}\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p}`} />
+
+
+         <FS title="Breakdown of Produced/Injected Terms">
+           <FC label="Produced Oil and Gas" color="var(--green)" tex={String.raw`\text{Produced Oil and Gas} = N_p\!\left(B_o+(R_p-R_s)B_g\right)`} />
+           <FC label="Produced Oil" color="var(--green)" tex={String.raw`\text{Produced Oil} = N_p(B_o)`} />
+           <FC label="Produced Gas" color="var(--green)" tex={String.raw`\text{Produced Gas} = G_p(B_g)`} />
+           <FC label="Produced Water" color="var(--green)" tex={String.raw`\text{Produced Water} = W_p(B_w)`} />
+           <FC label="Net Water Influx" color="var(--green)" tex={String.raw`\text{Net Water Influx} = (W_e - W_p B_w)`} />
+           <FC label="Gas Injection" color="var(--green)" tex={String.raw`\text{Gas Injection} = (G_{inj}\,B_{ginj})`} />
+           <FC label="Water Injection" color="var(--green)" tex={String.raw`\text{Water Injection} = (W_{inj}\,B_{winj})`} />
          </FS>
-         <FS title="Saturated Oil Cases (Pr < Pb — free gas present)">
-           <FC label="Solution-gas drive only (no gas cap, no water, no Ef,w)" color="var(--accent)" tex={String.raw`N = \frac{N_p[B_o+(R_p-R_s)B_g]}{(B_{oi}-B_o)+(R_{si}-R_s)B_g}`} />
-           <FC label="With gas cap, no water (no Ef,w)" color="var(--accent)" tex={String.raw`N = \frac{N_p[B_o+(R_p-R_s)B_g]}{(B_{oi}-B_o)+(R_{si}-R_s)B_g+mB_{oi}\left[\dfrac{B_g}{B_{gi}}-1\right]}`} />
-           <FC label="With water, no gas cap (no Ef,w)" color="var(--accent)" tex={String.raw`N = \frac{N_p[B_o+(R_p-R_s)B_g]-(W_e-W_p B_w)}{(B_{oi}-B_o)+(R_{si}-R_s)B_g}`} />
-           <FC label="Combination Drive — gas cap + water (no Ef,w)" color="var(--accent)" tex={String.raw`N = \frac{N_p[B_o+(R_p-R_s)B_g]-(W_e-W_p B_w)}{(B_{oi}-B_o)+(R_{si}-R_s)B_g+mB_{oi}\left[\dfrac{B_g}{B_{gi}}-1\right]}`} />
+
+
+         <FS title="Breakdown of Expansion Terms">
+           <FC label="Remained Oil and Liberated Gas Expansion" color="var(--accent)" tex={String.raw`\text{Expansion} = (B_o - B_{oi}) + (R_{si} - R_s)B_g`} />
+           <FC label="Remained Oil" color="var(--accent)" tex={String.raw`\text{Remained Oil} = (B_o - B_{oi})`} />
+           <FC label="Liberated Gas" color="var(--accent)" tex={String.raw`\text{Liberated Gas} = (R_{si} - R_s)B_g`} />
+           <FC label="Gas Cap Expansion" color="var(--accent)" tex={String.raw`\text{Gas Cap Expansion} = mB_{oi}\!\left(\frac{B_g}{B_{gi}} - 1\right)`} />
+           <FC label="Rock and Liquid Expansion" color="var(--accent)" tex={String.raw`\text{Rock \& Liquid Expansion} = B_{oi}(1+m)\!\left(\frac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p`} />
          </FS>
-         <FS title="Recovery Factor (RF)">
-           <FC label="Definition" tex={String.raw`RF = \frac{N_p}{N}`} />
-           <FC label="Saturated RF (m=0, no water, no Ef,w)" color="var(--accent)" tex={String.raw`RF = \frac{(B_o-B_{oi})+(R_{si}-R_s)B_g}{B_o+(R_p-R_s)B_g}`} note="Uses Bo−Boi here (numerator can be negative if Boi>Bo, but liberated gas term dominates → RF positive). Rp = Gp/Np." />
-           <FC label="Undersaturated RF (simplified with Ce)" color="var(--green)" tex={String.raw`RF = \frac{B_{oi}\,c_e\,\Delta p}{B_o} \quad\text{where } c_e=\frac{c_o S_o+c_w S_w+c_f}{1-S_w},\; c_o=\frac{B_o-B_{oi}}{B_{oi}\,\Delta p}`} note="For undersaturated: Bo > Boi (oil expands), so co > 0. Verified: RF = 1.52% example ✓" />
+
+
+         <FS title="Key Ratios">
+           <FC label="Cumulative GOR" tex={String.raw`R_p = \frac{G_p}{N_p}`} />
+           <FC label="Gas Cap Ratio" tex={String.raw`m = \frac{\text{volume of gas cap initially}}{\text{volume of OIIP initially}}`} />
+           <FC label="Gas FVF" tex={String.raw`B_g = 0.02827\!\left(\frac{ZT}{P}\right)`} note="P in psia, T in °R. Units: ft³/scf." />
          </FS>
+
+
+         <FS title="Recovery Factor (RF) — Undersaturated Oil Reservoir (Pr > Pb)">
+           <FC
+             label="RF — Undersaturated (simplified with Ce)"
+             color="var(--green)"
+             tex={String.raw`RF = \frac{N_p}{N} = \frac{B_{oi}\,C_e\,\Delta P}{B_o}`}
+           />
+           <FC
+             label="Effective Compressibility"
+             color="var(--green)"
+             tex={String.raw`C_e = \frac{C_o S_o + C_w S_{wc} + C_f}{1 - S_{wc}}`}
+           />
+           <FC
+             label="Oil Compressibility"
+             color="var(--green)"
+             tex={String.raw`C_o = \frac{B_o - B_{oi}}{B_{oi}\,\Delta P}`}
+           />
+           <FC
+             label="Oil Saturation"
+             color="var(--green)"
+             tex={String.raw`S_o = 1 - S_{wi}`}
+           />
+           <FC
+             label="Solving for N (Undersaturated)"
+             color="var(--green)"
+             tex={String.raw`N = \frac{N_p B_o}{B_{oi}\,C_e\,\Delta P}`}
+           />
+         </FS>
+
+
+         <FS title="Recovery Factor (RF) — Saturated Oil Reservoir (Pr < Pb)">
+           <FC
+             label="RF — Saturated (general)"
+             color="var(--accent)"
+             tex={String.raw`RF = \frac{N_p}{N} = \frac{(B_o-B_{oi})+(R_{si}-R_s)B_g+mB_{oi}\!\left(\dfrac{B_g}{B_{gi}}-1\right)+B_{oi}(1+m)\!\left(\dfrac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p}{(B_o+(R_p-R_s)B_g)-(W_e-W_pB_w)-(G_{inj}B_{ginj})-(W_{inj}B_{winj})}`}
+             note="Rp = Gp/Np. At abandonment, substitute all PVT values at Pa."
+           />
+         </FS>
+
+
          <FS title="Free Gas Saturation (Sg)">
-           <FC label="Method 1 — With Rp (all parameters known)" tex={String.raw`S_g = \frac{[N R_{si}-N_p R_p-(N-N_p)R_s]\,B_g\,(1-S_{wc})}{N\,B_{oi}}`} note="Liberated gas (rb) = [N·Rsi − Np·Rp − (N−Np)·Rs]·Bg = [N(Rsi−Rs)−Np(Rp−Rs)]·Bg" />
-           <FC label="Method 2 — Without Rp (simpler, use when Rp not given)" color="var(--green)" tex={String.raw`S_g = 1 - \left(1-\frac{N_p}{N}\right)\frac{B_o}{B_{oi}}(1-S_{wc})`} note="Liberated gas (rb) = N·Boi − (N−Np)·Bo. Use when Rp not available." />
-         </FS>
-         <FS title="Produced Gas — Two Equivalent Forms">
-           <FC label="Form 1 — using Rp (cumulative GOR)" tex={String.raw`\text{Produced Gas (rb)} = N_p\,(R_p-R_s)\,B_g`} />
-           <FC label="Form 2 — using Gp directly" color="var(--accent)" tex={String.raw`\text{Produced Gas (rb)} = G_p\,B_g`} note="Both are equivalent. F = NpBo + Gp·Bg + WpBw  OR  F = Np[Bo+(Rp−Rs)Bg] + WpBw — both correct." />
+           <FC
+             label="Method 1 — With given Rp"
+             tex={String.raw`S_g = \frac{N\!\left[(R_{si}-R_s)-N_p(R_p-R_s)\right]B_g(1-S_w)}{N\,B_{oi}}`}
+             note="Use when all parameters including Rp are known."
+           />
+           <FC
+             label="Method 2 — Oil Shrinkage (no Rp required)"
+             color="var(--green)"
+             tex={String.raw`S_g = 1 - \left(1 - \frac{N_p}{N}\right)\!\left(\frac{B_o}{B_{oi}}\right)\!(1 - S_{wc})`}
+             note="Simpler form — use when Rp is not given."
+           />
          </FS>
        </div>
      )}
@@ -151,21 +217,67 @@ function FormulasPage({ onBack }) {
      {tab === 'gas' && (
        <div>
          <FS title="Gas Volumetric GIIP">
-           <FC label="Gas Initially In Place — Volumetric" tex={String.raw`G = \frac{HCPV}{B_g} = \frac{43560\,A\,h\,\phi\,(1-S_{wi})}{B_g}`} note="A in acres, h in ft, 43560 converts acre-ft to ft³. Bg in ft³/scf for this formula." />
-           <FC label="Gas Formation Volume Factor" color="var(--green)" tex={String.raw`B_g = \frac{p_{sc}}{T_{sc}}\!\left(\frac{zT}{p}\right) = 0.02827\!\left(\frac{zT}{p}\right)\;(\text{ft}^3/\text{scf})`} note="p in psia, T in °R. Convert to rb/scf: Bg(rb/scf) = Bg(ft³/scf) ÷ 5.615. Gas expansion factor: Eg = 1/Bg = 35.37(p/zT)." />
-           <FC label="Gas Produced (volumetric depletion)" tex={String.raw`G_p = 43560\,A\,h\,\phi(1-S_{wi})\!\left[\frac{1}{B_{gi}}-\frac{1}{B_{ga}}\right]`} note="Bgi = initial gas FVF. Bga = abandonment gas FVF." />
+           <FC label="Gas Formation Volume Factor" color="var(--green)" tex={String.raw`B_g = 0.02827\!\left(\frac{ZT}{P}\right)\quad(\text{ft}^3/\text{scf})`} note="P in psia, T in °R. Convert to rb/scf: Bg(rb/scf) = Bg(ft³/scf) ÷ 5.615." />
+           <FC label="Gas Initially In Place — Volumetric" tex={String.raw`G = \frac{HCPV}{B_g} = \frac{43560\,A\,h\,\phi\,(1-S_{wi})}{B_g}`} note="A in acres, h in ft, 43560 converts acre-ft to ft³. Bg in ft³/scf." />
+           <FC label="Gas Produced (volumetric depletion)" tex={String.raw`G_p = 43560\,A\,h\,\phi\,(1-S_{wi})\!\left[\frac{1}{B_{gi}}-\frac{1}{B_{ga}}\right]`} note="Bgi = initial gas FVF. Bga = abandonment gas FVF." />
          </FS>
-         <FS title="Gas MBE — Solving for G">
-           <FC label="No water (volumetric depletion)" color="var(--green)" tex={String.raw`G = \frac{G_p B_g}{B_g-B_{gi}}`} />
-           <FC label="With bottom water, no compressibility" color="var(--green)" tex={String.raw`G = \frac{G_p B_g-(W_e-W_p B_w)}{B_g-B_{gi}}`} />
-           <FC label="Over-pressured — include Ef,w" color="var(--green)" tex={String.raw`G = \frac{G_p B_g-(W_e-W_p B_w)}{B_g-B_{gi}+B_{gi}\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p}`} />
+
+
+         <FS title="Gas MBE — General Equation (solving for G)">
+           <FC
+             label="General Gas MBE (with water and compressibility)"
+             color="var(--green)"
+             tex={String.raw`G = \frac{G_p B_g - (W_e - W_p B_w)}{(B_g - B_{gi}) + B_{gi}\!\left(\dfrac{C_w + C_f}{1 - S_{wi}}\right)\!\Delta P}`}
+             note="Gp = (Rp − Rsi). Bg = 0.02827(ZT/P)."
+           />
+           <FC
+             label="No water, no compressibility (volumetric)"
+             color="var(--green)"
+             tex={String.raw`G = \frac{G_p B_g}{B_g - B_{gi}}`}
+           />
+           <FC
+             label="With bottom water, no compressibility"
+             color="var(--green)"
+             tex={String.raw`G = \frac{G_p B_g - (W_e - W_p B_w)}{B_g - B_{gi}}`}
+           />
          </FS>
+
+
          <FS title="p/z Method (Volumetric Gas)">
-           <FC label="p/z straight-line" color="var(--accent)" tex={String.raw`\frac{p}{z} = \frac{p_i}{z_i} - \left(\frac{p_i}{z_i}\right)\frac{G_p}{G} = \frac{p_i}{z_i} - m'\,G_p`} note="Plot p/z (y) vs Gp (x). Y-intercept (Gp=0) = pi/zi. X-intercept (p/z=0) = G (GIIP). Slope m' = (pi/zi)/G is NEGATIVE." />
+           <FC
+             label="p/z straight-line equation"
+             color="var(--accent)"
+             tex={String.raw`\frac{p}{z} = -m\,G_p + \frac{p_i}{z_i}`}
+             note="Plot p/z (y-axis) vs Gp (x-axis). Y-intercept (Gp=0) = pi/zi. X-intercept (p/z=0) = G (GIIP). Slope is NEGATIVE."
+           />
+           <FC
+             label="Slope definition"
+             color="var(--accent)"
+             tex={String.raw`m = \frac{p_i}{z_i} \cdot \frac{1}{G}`}
+           />
          </FS>
-         <FS title="Gas Havlena-Odeh — F/Eg vs We/Eg">
-           <FC label="Derivation: G·Eg = F − We → divide by Eg" color="var(--green)" tex={String.raw`\frac{F}{E_g} = G - \frac{W_e}{E_g} \quad\Longrightarrow\quad y = -x + G`} note="y = F/Eg, x = We/Eg. Slope = −1. Y-intercept (x=0, We=0) = G (GIIP in scf). Example: G = 4×10¹¹ scf from y-intercept." />
-           <FC label="Without water: F/Eg = G (horizontal)" tex={String.raw`F = G\cdot E_g \quad\Rightarrow\quad \frac{F}{E_g} = G\;\text{(constant — horizontal line)}`} />
+
+
+         <FS title="Gas MBE — In Terms of Bg (Linear Form)">
+           <FC
+             label="Volumetric (no water): F = G·Eg"
+             color="var(--green)"
+             tex={String.raw`G = \frac{G_p B_g}{B_g - B_{gi}} \quad\Longrightarrow\quad F = G\,E_g + 0`}
+           />
+           <FC label="Withdrawal F (gas)" color="var(--green)" tex={String.raw`F = G_p B_g`} />
+           <FC label="Gas expansion Eg" color="var(--green)" tex={String.raw`E_g = B_g - B_{gi}`} />
+         </FS>
+
+
+         <FS title="Gas Havlena-Odeh — F/Eg vs We/Eg (With Aquifer)">
+           <FC
+             label="Gas MBE with aquifer (linear plot)"
+             color="var(--green)"
+             tex={String.raw`\frac{F}{E_g} = -\frac{W_e}{E_g} + G`}
+             note="y = F/Eg, x = We/Eg. Slope = −1. Y-intercept (x=0, We=0) = G (GIIP in scf)."
+           />
+           <FC label="Withdrawal F" color="var(--green)" tex={String.raw`F = G_p B_g`} />
+           <FC label="Gas expansion Eg" color="var(--green)" tex={String.raw`E_g = B_g - B_{gi}`} />
          </FS>
        </div>
      )}
@@ -177,7 +289,7 @@ function FormulasPage({ onBack }) {
            <FC label="Undersaturated, no water, no Ef,w: F = NEo" tex={String.raw`F = N E_o \quad F=N_p B_o,\; E_o=B_o-B_{oi}`} />
            <FC label="Undersaturated + water: F = N(Eo) + We" tex={String.raw`F = N(E_o)+W_e \quad F=N_p B_o+W_p B_w`} />
            <FC label="Undersaturated + Ef,w: F = N(Eo+Ef,w)" tex={String.raw`F = N(E_o+E_{f,w})`} />
-           <FC label="Saturated, solution-gas only: F = N(Eo)" color="var(--accent)" tex={String.raw`F = N(E_o) \quad F=N_p[B_o+(R_p-R_s)B_g],\; E_o=(B_{oi}-B_o)+(R_{si}-R_s)B_g`} />
+           <FC label="Saturated, solution-gas only: F = N(Eo)" color="var(--accent)" tex={String.raw`F = N(E_o) \quad F=N_p[B_o+(R_p-R_s)B_g],\; E_o=(B_o-B_{oi})+(R_{si}-R_s)B_g`} />
            <FC label="Saturated + gas cap: F = N(Eo+mEg)" color="var(--accent)" tex={String.raw`F = N(E_o+m E_g)`} />
            <FC label="Saturated + water, no gas cap: F = N(Eo) + We" color="var(--accent)" tex={String.raw`F = N(E_o)+W_e`} />
            <FC label="Combination Drive: F = N(Eo+mEg) + We" color="var(--accent)" tex={String.raw`F = N(E_o+m E_g)+W_e`} />
@@ -185,7 +297,7 @@ function FormulasPage({ onBack }) {
          <FS title="Gas — Havlena-Odeh Linear Forms">
            <FC label="Volumetric (no water): F = G·Eg" color="var(--green)" tex={String.raw`F = G\cdot E_g \quad F=G_p B_g,\; E_g=B_g-B_{gi}`} />
            <FC label="With water: F/Eg = G − We/Eg (slope=−1)" color="var(--green)" tex={String.raw`\frac{F}{E_g} = G - \frac{W_e}{E_g} \quad F=G\cdot E_g+W_e`} />
-           <FC label="Over-pressured + water: F = G(Eg+Ef,w) + We" color="var(--green)" tex={String.raw`F = G(E_g+E_{f,w})+W_e \quad E_{f,w}=B_{gi}\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\Delta p`} />
+           <FC label="Over-pressured + water: F = G(Eg+Ef,w) + We" color="var(--green)" tex={String.raw`F = G(E_g+E_{f,w})+W_e \quad E_{f,w}=B_{gi}\!\left[\dfrac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\!\Delta p`} />
          </FS>
        </div>
      )}
@@ -201,20 +313,27 @@ function FormulasPage({ onBack }) {
            <FC label="Rp = Gp/Np (when not given)" tex={String.raw`R_p = \frac{G_p\;(\text{scf})}{N_p\;(\text{STB})} \quad\text{(MMscf} \div \text{MMSTB} = \text{scf/STB, prefixes cancel)}`} />
          </FS>
          <FS title="Expansion Terms">
-           <FC label="Eo — Oil + liberated gas expansion (CORRECT sign for MBE)" color="var(--accent)" tex={String.raw`E_o = (B_{oi}-B_o)+(R_{si}-R_s)B_g`} note="Uses (Boi−Bo), positive when oil shrinks below Pb. This is the correct MBE convention (verified: Big Butte N=31.14 MMSTB ✓)." />
+           <FC label="Eo — Oil + liberated gas expansion (PDF convention)" color="var(--accent)" tex={String.raw`E_o = (B_o-B_{oi})+(R_{si}-R_s)B_g`} note="From PDF: 'Remained Oil and Liberated Gas Expansion = (Bo−Boi)+(Rsi−Rs)Bg'." />
            <FC label="Eo — Two-phase FVF form" color="var(--accent)" tex={String.raw`E_o = B_t - B_{ti}`} />
-           <FC label="Eg — Gas cap expansion (oil reservoir)" color="var(--accent)" tex={String.raw`E_g = B_{oi}\!\left[\frac{B_g}{B_{gi}}-1\right]`} />
+           <FC label="Eg — Gas cap expansion (oil reservoir)" color="var(--accent)" tex={String.raw`E_g = B_{oi}\!\left(\frac{B_g}{B_{gi}}-1\right)`} />
            <FC label="Eg — Gas expansion (gas reservoir)" color="var(--accent)" tex={String.raw`E_g = B_g - B_{gi}`} />
-           <FC label="Ef,w — Rock & connate water (oil)" tex={String.raw`E_{f,w} = B_{oi}(1+m)\!\left[\frac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\!\Delta p`} />
-           <FC label="Ef,w — Rock & connate water (gas)" tex={String.raw`E_{f,w} = B_{gi}\!\left[\frac{S_{wi}c_w+c_f}{1-S_{wi}}\right]\!\Delta p`} />
-           <FC label="co — Oil compressibility" tex={String.raw`c_o = \frac{B_o-B_{oi}}{B_{oi}\,\Delta p}`} note="Positive for undersaturated (oil expands as pressure drops toward Pb → Bo>Boi)." />
-           <FC label="Ce — Effective compressibility" tex={String.raw`c_e = \frac{c_o S_o+c_w S_w+c_f}{1-S_w}\quad S_o=1-S_w`} />
+           <FC label="Ef,w — Rock & connate water (oil)" tex={String.raw`E_{f,w} = B_{oi}(1+m)\!\left(\frac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p`} />
+           <FC label="Ef,w — Rock & connate water (gas)" tex={String.raw`E_{f,w} = B_{gi}\!\left(\frac{S_{wi}C_w+C_f}{1-S_{wi}}\right)\!\Delta p`} />
+           <FC label="co — Oil compressibility" tex={String.raw`C_o = \frac{B_o-B_{oi}}{B_{oi}\,\Delta P}`} note="Positive for undersaturated (oil expands as pressure drops toward Pb → Bo>Boi)." />
+           <FC label="Ce — Effective compressibility" tex={String.raw`C_e = \frac{C_o S_o+C_w S_{wc}+C_f}{1-S_{wc}}\quad S_o=1-S_{wi}`} />
          </FS>
          <FS title="Drive Indices (DDI, SDI, WDI, EDI)">
-           <FC label="Voidage denominator A" color="var(--green)" tex={String.raw`A = N_p\!\left[B_t+(R_p-R_{si})B_g\right]`} />
-           <FC label="DDI — Depletion drive" tex={String.raw`DDI = \frac{N(B_t-B_{ti})}{A}`} />
-           <FC label="SDI — Gas cap drive" tex={String.raw`SDI = \frac{N\,m\,B_{ti}(B_g/B_{gi}-1)}{A}`} />
-           <FC label="WDI — Water drive" tex={String.raw`WDI = \frac{W_e-W_p B_w}{A}`} />
+           <FC
+             label="Voidage denominator A"
+             color="var(--green)"
+             tex={String.raw`A = N_p\!\left[B_t+(R_p-R_{si})B_g\right]`}
+             note="From PDF: Area = Np·Bp + (Rp−Rsi)·Bg"
+           />
+           <FC label="General Drive Equation" color="var(--green)" tex={String.raw`\frac{N(B_t-B_{ti})}{A}+\frac{NmB_{ti}(B_g-B_{gi})/B_{gi}}{A}+\frac{W_e-W_pB_w}{A}+\frac{NB_{oi}(1+m)\!\left[\dfrac{C_wS_{wi}+C_f}{1-S_{wi}}\right]\!(P_i-P)}{A}=1`} />
+           <FC label="DDI — Depletion (Solution-Gas) Drive Index" tex={String.raw`DDI = \frac{N(B_t-B_{ti})}{A}`} />
+           <FC label="SDI — Segregation (Gas Cap) Drive Index" tex={String.raw`SDI = \frac{NmB_{ti}(B_g-B_{gi})/B_{gi}}{A}`} />
+           <FC label="WDI — Water Drive Index" tex={String.raw`WDI = \frac{W_e-W_pB_w}{A}`} />
+           <FC label="EDI — Expansion (Rock/Liquid) Drive Index" tex={String.raw`EDI = \frac{NB_{oi}(1+m)\!\left[\dfrac{C_wS_{wi}+C_f}{1-S_{wi}}\right]\!(P_i-P)}{A}`} />
            <FC label="Constraint" color="var(--green)" tex={String.raw`DDI+SDI+WDI+EDI = 1`} />
          </FS>
        </div>
@@ -228,10 +347,10 @@ function FormulasPage({ onBack }) {
              'Pr ≈ Pb (At Bubble Point): Rp = Rsi. Gas just beginning to evolve — critical transition.',
              'Pr < Pb (Saturated): Free gas present. Use full MBE with (Rp−Rs)Bg terms. At saturated period: can produce oil AND gas simultaneously.',
            ]},
-           { title: 'Eo Sign Convention (IMPORTANT)', items: [
-             'CORRECT for MBE solver: Eo = (Boi−Bo) + (Rsi−Rs)Bg — positive when Boi>Bo (oil shrinks below Pb).',
-             'RF formula uses (Bo−Boi) in numerator — this can be negative but gas term (Rsi−Rs)Bg dominates, so RF stays positive.',
-             'Undersaturated co = (Bo−Boi)/(Boi·Δp) — here Bo>Boi (oil expands above Pb), so co > 0. ✓',
+           { title: 'Eo Sign Convention (from PDF)', items: [
+             'PDF convention (breakdown): Eo = (Bo−Boi) + (Rsi−Rs)Bg — "Remained Oil and Liberated Gas Expansion".',
+             'RF saturated numerator also uses (Bo−Boi) per the PDF RF formula.',
+             'Undersaturated co = (Bo−Boi)/(Boi·Δp) — Bo>Boi (oil expands above Pb), so co > 0. ✓',
            ]},
            { title: 'When to Neglect Ef,w', items: [
              'Neglect when gas cap or water drive is dominant — Ef,w is negligible compared to Eg or We.',
@@ -255,22 +374,23 @@ function FormulasPage({ onBack }) {
            ]},
            { title: 'Recovery Factor (RF) — Formula Selection', items: [
              'Undersaturated (Pr > Pb): RF = Boi·Ce·Δp/Bo. Compute co → So → Ce → RF.',
-             'Saturated (Pr < Pb), m=0, no water: RF = [(Bo−Boi)+(Rsi−Rs)Bg]/[Bo+(Rp−Rs)Bg].',
+             'Saturated (Pr < Pb): RF = [numerator expansion terms] / [produced fluid terms] per PDF formula.',
              'RF at abandonment Pa: Substitute all PVT values at Pa into formula. Rp = Gp(total)/Np(total).',
              'Total RF = RF(initial→Pb) + RF(Pb→Pa). Sum both stages.',
              'RF expressed as function of Rp when Rp is unknown at abandonment.',
            ]},
            { title: 'Free Gas Saturation (Sg) — Method Selection', items: [
-             'Method 1 (with Rp): Sg = [N(Rsi−Rs)−Np(Rp−Rs)]·Bg·(1−Swc)/(N·Boi). Use when all parameters known.',
-             'Method 2 (no Rp): Sg = 1−(1−Np/N)·(Bo/Boi)·(1−Swc). Simpler — use when Rp not given.',
+             'Method 1 (with Rp): Sg = N[(Rsi−Rs)−Np(Rp−Rs)]·Bg·(1−Sw)/(N·Boi). Use when all parameters known.',
+             'Method 2 (Oil Shrinkage, no Rp): Sg = 1−(1−Np/N)·(Bo/Boi)·(1−Swc). Simpler — use when Rp not given.',
              'Free gas = liberated gas (gas that came out of solution below bubble point).',
              'Check: 0 ≤ Sg ≤ (1−Swi). Sg increases as pressure drops below Pb.',
            ]},
-           { title: 'Produced Gas — Two Forms', items: [
-             'Form 1 (use Rp): Produced gas (rb) = Np·(Rp−Rs)·Bg — when cumulative GOR Rp is given.',
-             'Form 2 (use Gp): Produced gas (rb) = Gp·Bg — when cumulative gas Gp is directly given.',
-             'F total: F = NpBo + GpBg + WpBw  OR  F = Np[Bo+(Rp−Rs)Bg] + WpBw — both correct.',
-             'Gp = total gas produced from reservoir. Rp = Gp/Np (scf/STB).',
+           { title: 'Drive Indices — Key Notes', items: [
+             'DDI = Depletion (Solution-Gas) Drive Index = N(Bt−Bti)/A.',
+             'SDI = Segregation (Gas Cap) Drive Index = NmBti(Bg−Bgi)/Bgi / A.',
+             'WDI = Water Drive Index = (We−WpBw)/A.',
+             'EDI = Expansion (Rock/Liquid) Drive Index = NBoi(1+m)[(CwSwi+Cf)/(1−Swi)]·(Pi−P)/A.',
+             'Sum of all indices = 1: DDI + SDI + WDI + EDI = 1.',
            ]},
            { title: 'Havlena-Odeh Graphing', items: [
              'Oil: Plot F (y) vs (Eo+mEg+Ef,w) (x). Slope=N, y-int=We. Line thru origin → We=0.',
@@ -298,6 +418,10 @@ function FormulasPage({ onBack }) {
    </div>
  );
 }
+
+
+
+
 
 
 

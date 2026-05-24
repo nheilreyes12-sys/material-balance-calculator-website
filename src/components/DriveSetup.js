@@ -169,6 +169,59 @@ const DDI_BREAKDOWN_ITEMS = [
   },
 ];
 
+// Place this right after DDI_BREAKDOWN_ITEMS
+
+// ─── RECOVERY FACTOR BREAKDOWN ITEMS ─────────────────────────────────────────
+const RECOVERY_BREAKDOWN_ITEMS = [
+  {
+    key: 'rfFormula',
+    label: 'Recovery Factor (RF)',
+    latex: String.raw`RF = \frac{N_p}{N} = \frac{B_{oi} \cdot C_e \cdot \Delta P}{B_o}`,
+  },
+  {
+    key: 'ceFormula',
+    label: 'Effective Compressibility (Ce)',
+    latex: String.raw`C_e = \frac{C_o S_o + C_w S_{wi} + C_f}{1 - S_{wi}}`,
+  },
+  {
+    key: 'coFormula',
+    label: 'Oil Compressibility (Co)',
+    latex: String.raw`C_o = \frac{B_o - B_{oi}}{B_{oi} \cdot \Delta P}`,
+  },
+  {
+    key: 'soFormula',
+    label: 'Oil Saturation (So)',
+    latex: String.raw`S_o = 1 - S_{wi}`,
+  },
+];
+
+// ─── FREE GAS SATURATION BREAKDOWN ITEMS ─────────────────────────────────────
+const SATURATION_BREAKDOWN_ITEMS = [
+  {
+    key: 'sgRp',
+    label: 'Sg (With Producing GOR - Rp)',
+    latex: String.raw`S_g = \frac{N \left[ (R_{si} - R_s) - N_p(R_p - R_s) \right] B_g (1 - S_{wi})}{N \cdot B_{oi}}`,
+  },
+  {
+    key: 'sgShrinkage',
+    label: 'Sg (Oil Shrinkage Method)',
+    latex: String.raw`S_g = 1 - \left(1 - \frac{N_p}{N}\right) \left(\frac{B_o}{B_{oi}}\right) (1 - S_{wi})`,
+  },
+];
+
+// ─── RECOVERY FACTOR GENERAL LATEX ───────────────────────────────────────────
+const RECOVERY_GENERAL_LATEX = String.raw`\begin{aligned}
+RF &= \frac{B_{oi} \cdot C_e \cdot \Delta P}{B_o} \\[1.2em]
+C_e &= \frac{C_o S_o + C_w S_{wi} + C_f}{1 - S_{wi}}
+\end{aligned}`;
+
+// ─── FREE GAS SATURATION GENERAL LATEX ───────────────────────────────────────
+const SATURATION_GENERAL_LATEX = String.raw`\begin{aligned}
+&\text{\textbf{Method 1 (Using Producing GOR):}} \\
+&S_g = \frac{\left[N(R_{si} - R_s) - N_p(R_p - R_s)\right] B_g (1 - S_{wi})}{N \cdot B_{oi}} \\[1.5em]
+&\text{\textbf{Method 2 (Using Oil Shrinkage):}} \\
+&S_g = 1 - \left(1 - \frac{N_p}{N}\right)\left(\frac{B_o}{B_{oi}}\right)(1 - S_{wi})
+\end{aligned}`;
 
 // ─── LEGACY DRIVE TOGGLE ITEMS (retained for internal toggle logic) ────────
 const DRIVE_ITEMS = [
@@ -238,19 +291,24 @@ export default function DriveSetup({ onProceed, onScan }) {
   const toggle = key => setEx(p => ({ ...p, [key]: !p[key] }));
 
 
-  const switchResType = type => {
+const switchResType = type => {
     setResType(type);
     setUnk(null);
     setActiveBreakdown(null);
+    
     if (type === 'gas') {
       setEx({ noFreeGas: true, noWater: gasCond === 'volumetric', noGasCap: true, noCompress: gasCond !== 'overpressured', noGinj: true, noWinj: true });
     } else if (type === 'drive') {
       setEx({ noFreeGas: false, noWater: false, noGasCap: false, noCompress: false, noGinj: true, noWinj: true });
-    } else {
+    } 
+    // ─── ADDED THIS ELSE IF BLOCK HERE ───
+    else if (type === 'recovery' || type === 'saturation') {
+      setEx({ noFreeGas: false, noWater: true, noGasCap: true, noCompress: false, noGinj: true, noWinj: true });
+    } 
+    else {
       setEx({ noFreeGas: oilCond === 'undersaturated', noWater: false, noGasCap: oilCond === 'undersaturated', noCompress: false, noGinj: false, noWinj: false });
     }
   };
-
 
   const setOilCondition = cond => {
     setOilCond(cond);
@@ -271,15 +329,19 @@ export default function DriveSetup({ onProceed, onScan }) {
 
   // Determine which breakdown list and general equation to show
   const breakdownItems =
-    resType === 'oil'   ? OIL_BREAKDOWN_ITEMS :
-    resType === 'gas'   ? GAS_BREAKDOWN_ITEMS :
-    DDI_BREAKDOWN_ITEMS;
+    resType === 'oil'        ? OIL_BREAKDOWN_ITEMS :
+    resType === 'gas'        ? GAS_BREAKDOWN_ITEMS :
+    resType === 'drive'      ? DDI_BREAKDOWN_ITEMS :
+    resType === 'recovery'   ? RECOVERY_BREAKDOWN_ITEMS :
+    SATURATION_BREAKDOWN_ITEMS;
 
 
-  const generalLatex =
-    resType === 'oil'   ? OIL_GENERAL_LATEX :
-    resType === 'gas'   ? GAS_GENERAL_LATEX :
-    DDI_GENERAL_LATEX;
+ const generalLatex =
+    resType === 'oil'        ? OIL_GENERAL_LATEX :
+    resType === 'gas'        ? GAS_GENERAL_LATEX :
+    resType === 'drive'      ? DDI_GENERAL_LATEX :
+    resType === 'recovery'   ? RECOVERY_GENERAL_LATEX :
+    SATURATION_GENERAL_LATEX;
 
 
   // Active formula for right panel
@@ -301,10 +363,12 @@ export default function DriveSetup({ onProceed, onScan }) {
 
 
   // Section label for breakdown panel
-  const breakdownSectionLabel =
-    resType === 'oil'   ? 'Oil Reservoir — Breakdown of Formulas' :
-    resType === 'gas'   ? 'Gas Reservoir — Breakdown of Formulas' :
-    'Drive Mechanism — Breakdown of Formulas';
+const breakdownSectionLabel =
+    resType === 'oil'        ? 'Oil Reservoir — Breakdown of Formulas' :
+    resType === 'gas'        ? 'Gas Reservoir — Breakdown of Formulas' :
+    resType === 'drive'      ? 'Drive Mechanism — Breakdown of Formulas' :
+    resType === 'recovery'   ? 'Recovery Factor — Breakdown of Formulas' :
+    'Free Gas Saturation — Breakdown of Formulas';
 
 
   return (
@@ -325,7 +389,9 @@ export default function DriveSetup({ onProceed, onScan }) {
               {[
                 { k: 'oil',   icon: '🛢',  lbl: 'Oil Reservoir',   sub: 'Solve for N'      },
                 { k: 'gas',   icon: '⛽',  lbl: 'Gas Reservoir',   sub: 'Solve for G'      },
-                { k: 'drive', icon: '📊',  lbl: 'Drive Indices',   sub: 'DDI / SDI / WDI'  },
+                { k: 'drive', icon: '📊',  lbl: 'Drive Indices',   sub: 'DDI / SDI / WDI / EDI'  },
+                { k: 'recovery', icon: '📐',  lbl: 'Recovery Factor',   sub: 'Solve for RF'  },
+                { k: 'saturation', icon: '📚',  lbl: 'Free Gas Saturation',   sub: 'Solve for Sg'  },
               ].map(t => (
                 <button
                   key={t.k}
@@ -384,7 +450,7 @@ export default function DriveSetup({ onProceed, onScan }) {
               <div className="section-tag" style={{ marginBottom: 8, color: '#3ec864' }}>Gas Condition</div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 5 }}>
                 {[
-                  { k: 'volumetric',    lbl: 'Volumetric',    sub: 'No water, use p/z' },
+                  // { k: 'volumetric',    lbl: 'Volumetric',    sub: 'No water, use p/z' },
                   { k: 'water',         lbl: 'Bottom Water',  sub: 'We active'          },
                   { k: 'overpressured', lbl: 'Over-pressured', sub: 'Include Ef,w'      },
                 ].map(c => (
@@ -567,6 +633,8 @@ export default function DriveSetup({ onProceed, onScan }) {
           )}
 
 
+
+
           {/* Excluded terms (only relevant for oil/gas with toggles) */}
           {excludedMsgs.length > 0 && resType !== 'drive' && (
             <div style={{ marginTop: 14 }}>
@@ -585,7 +653,7 @@ export default function DriveSetup({ onProceed, onScan }) {
 
       {/* Actions */}
       <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 20 }}>
-        <button className="btn btn-ghost" onClick={onScan}>📋 Problem Scanner</button>
+
         <button
           className="btn btn-teal"
           disabled={resType === 'gas' && !unk}
